@@ -1045,7 +1045,6 @@ private slots:
             else
                 qputenv("XDG_CONFIG_HOME", previous);
         });
-        QVERIFY(QDir(config.path()).mkpath("fontconfig"));
         Theme theme(dir.path());
         QCOMPARE(theme.fontFamily(), QString("monospace"));
 
@@ -1062,18 +1061,22 @@ private slots:
     }
 
     void themeFollowsTheDesktopTextSize() {
-        QTemporaryDir dir;
-        QVERIFY(QDir(dir.path()).mkpath("theme"));
-        QVERIFY(write(dir.path() + "/theme/shell.toml", "[bar]\nbase-size = 99\n\n[font]\n# base-size = 20\nbase-size = 13\n"));
-        Theme theme(dir.path());
+        // A directory of its own, so the parent the Theme watches is quiet.
+        QTemporaryDir temp;
+        const QString dir = temp.filePath("current");
+        QVERIFY(QDir(dir).mkpath("theme"));
+        QVERIFY(write(dir + "/theme/shell.toml", "[bar]\nbase-size = 99\n\n[font]\n# base-size = 20\nbase-size = 13\n"));
+        Theme theme(dir);
         QCOMPARE(theme.textSize(), 13);
         QCOMPARE(QGuiApplication::font().pixelSize(), 13);
 
-        QVERIFY(write(dir.path() + "/shell.toml", "[font]\nbase-size = 16\n"));
+        QVERIFY(write(dir + "/shell.toml", "[font]\nbase-size = 16\n"));
         QTRY_COMPARE(theme.textSize(), 16);
         QCOMPARE(QGuiApplication::font().pixelSize(), 16);
-        QFile::remove(dir.path() + "/shell.toml");
+        QFile::remove(dir + "/shell.toml");
         QTRY_COMPARE(theme.textSize(), 13);
+        QVERIFY(write(dir + "/theme/shell.toml", "[font]\nbase-size = 14\n"));
+        QTRY_COMPARE(theme.textSize(), 14);
     }
 
     void themeReadsThePalette() {
